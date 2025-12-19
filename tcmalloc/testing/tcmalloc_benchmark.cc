@@ -37,6 +37,7 @@
 #include "tcmalloc/malloc_extension.h"
 #include "tcmalloc/malloc_hook.h"
 #include "tcmalloc/malloc_hook_invoke.h"
+#include "tcmalloc/malloc_extension.h"
 
 extern "C" ABSL_ATTRIBUTE_WEAK void MallocExtension_Internal_GetStats(
     std::string* ret);
@@ -47,6 +48,15 @@ namespace tcmalloc {
 namespace {
 
 static void BM_new_delete(benchmark::State& state) {
+  // --- TIER 1 MODIFICATION START ---
+  // We force the Per-CPU cache to 20MB (default is 3MB) to test scalability
+  static bool setup_done = false;
+  if (!setup_done) {
+      tcmalloc::MallocExtension::SetMaxPerCpuCacheSize(20 * 1024 * 1024);
+      setup_done = true;
+  }
+  // --- TIER 1 MODIFICATION END ---
+
   const int arg = state.range(0);
 
   for (auto s : state) {
